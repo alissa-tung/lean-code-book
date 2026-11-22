@@ -1,0 +1,62 @@
+name: Lean code checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v6
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm run check
+
+  extractor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: leanprover/lean-action@v1.7.1
+        with:
+          auto-config: "false"
+          build: "true"
+      - name: Check extraction in a consumer project
+        run: |
+          cd "$(mktemp -d)"
+          cp "$GITHUB_WORKSPACE/lean-toolchain" .
+          cat > lakefile.toml <<EOF
+          name = "consumer"
+          leanOptions = { autoImplicit = false }
+          [[require]]
+          name = "leanCodeBook"
+          path = "$GITHUB_WORKSPACE"
+          [[lean_lib]]
+          name = "Sample"
+          EOF
+          cat > Sample.lean <<'EOF'
+          import Lean
+          open Lean in
+          run_cmd do
+            if (← getOptions).getBool `autoImplicit true then
+              throwError "Expected project options"
+          -- ANCHOR: result
+          #eval (21 : Nat) + 21 -- checked
+          -- ANCHOR_END: result
+          EOF
+          perl -pi -e 's/\n/\r\n/' Sample.lean
+          lake update --keep-toolchain
+          lake build Sample
+          lake exe lean-code-extract Sample data/Sample.json
+          jq -e '.module == "Sample" and (.anchors.result | any(.. | strings; . == "42"))' data/Sample.json
+          jq -e '[.anchors.result | .. | objects | (.token?.tok.content? // .text?.str? // empty)] | join("") | test("-- checked\\s*$")' data/Sample.json
+          cat >> Sample.lean <<'EOF'
+          set_option Elab.async true
+          theorem invalid : True := by exact missingProof
+          EOF
+          if lake exe lean-code-extract Sample data/invalid.json; then exit 1; fi
+          test ! -e data/invalid.json

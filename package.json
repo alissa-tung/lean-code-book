@@ -1,0 +1,53 @@
+{
+  "name": "@initial-algebra/lean-code",
+  "version": "0.2.0",
+  "type": "module",
+  "files": [
+    "src/*.ts",
+    "src/*.tsx",
+    "tsconfig.json",
+    "LeanCodeBook/**/*.lean",
+    "lakefile.toml",
+    "lake-manifest.json",
+    "lean-toolchain"
+  ],
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/client.ts",
+    "./data": "./src/data.ts",
+    "./prepare": "./src/prepare.ts"
+  },
+  "dependencies": {
+    "@shikijs/core": "^4.3.1",
+    "@shikijs/engine-javascript": "^4.3.1",
+    "@shikijs/langs": "^4.3.1",
+    "@types/markdown-it": "^14.1.2",
+    "@types/node": "^20",
+    "markdown-it": "^14.3.0"
+  },
+  "peerDependencies": {
+    "@codemirror/state": "^6.7.1",
+    "@codemirror/view": "^6.43.6",
+    "@types/react": "^19",
+    "react": "^19.2.4"
+  },
+  "devDependencies": {
+    "@codemirror/state": "^6.7.1",
+    "@codemirror/view": "^6.43.6",
+    "@types/react": "^19",
+    "oxfmt": "0.52.0",
+    "oxlint": "1.80.0",
+    "react": "19.2.4",
+    "typescript": "^5.9.2"
+  },
+  "scripts": {
+    "check": "pnpm run format:check && pnpm run lint && pnpm run typecheck",
+    "format": "oxfmt --write src tsconfig.json",
+    "format:check": "oxfmt --check src tsconfig.json",
+    "lint": "oxlint --react-plugin --deny-warnings src",
+    "prepack": "pnpm run check",
+    "typecheck": "tsc --noEmit"
+  },
+  "packageManager": "pnpm@11.13.1"
+}
